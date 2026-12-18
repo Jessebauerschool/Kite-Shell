@@ -133,8 +133,9 @@ kite.action("settings")
 ## Settings
 
 `kite-shell --settings` opens a native XDG-toplevel panel. It can add/delete
-bars, cycle a bar edge, adjust thickness, and save an atomically replaced Lua
-config. Saving triggers a validated runtime reload.
+bars, cycle a bar edge, adjust thickness, add/remove/reorder modules, change
+module type and interval, adjust theme radius/accent, and save an atomically
+replaced Lua config. Saving triggers a validated runtime reload.
 
 ## Memory
 

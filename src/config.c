@@ -1313,6 +1313,175 @@ bool kite_config_set_bar_thickness(
     return true;
 }
 
+bool kite_config_add_module(
+    KiteConfig *config,
+    size_t bar_index,
+    KiteModuleType type
+)
+{
+    KiteBarConfig *bar;
+    KiteModuleConfig *modules;
+    KiteModuleConfig *module;
+
+    if (config == NULL || bar_index >= config->bar_count
+        || type < 0 || type >= KITE_MODULE_COUNT) {
+        return false;
+    }
+    bar = &config->bars[bar_index];
+    if (bar->module_count >= 64) {
+        return false;
+    }
+    modules = realloc(
+        bar->modules,
+        (bar->module_count + 1) * sizeof(*modules)
+    );
+    if (modules == NULL) {
+        return false;
+    }
+    bar->modules = modules;
+    module = &bar->modules[bar->module_count++];
+    memset(module, 0, sizeof(*module));
+    module->type = type;
+    module->interval = 1;
+    module->lua_action_ref = LUA_NOREF;
+    module->label = strdup(kite_module_type_name(type));
+    if (module->label == NULL) {
+        bar->module_count--;
+        return false;
+    }
+    return true;
+}
+
+bool kite_config_delete_module(
+    KiteConfig *config,
+    size_t bar_index,
+    size_t module_index
+)
+{
+    KiteBarConfig *bar;
+
+    if (config == NULL || bar_index >= config->bar_count) {
+        return false;
+    }
+    bar = &config->bars[bar_index];
+    if (module_index >= bar->module_count) {
+        return false;
+    }
+    config_free_module(&bar->modules[module_index]);
+    if (module_index + 1 < bar->module_count) {
+        memmove(
+            &bar->modules[module_index],
+            &bar->modules[module_index + 1],
+            (bar->module_count - module_index - 1)
+                * sizeof(bar->modules[module_index])
+        );
+    }
+    bar->module_count--;
+    return true;
+}
+
+bool kite_config_move_module(
+    KiteConfig *config,
+    size_t bar_index,
+    size_t module_index,
+    int direction
+)
+{
+    KiteBarConfig *bar;
+    KiteModuleConfig module;
+    size_t target;
+
+    if (config == NULL || bar_index >= config->bar_count
+        || (direction != -1 && direction != 1)) {
+        return false;
+    }
+    bar = &config->bars[bar_index];
+    if (module_index >= bar->module_count) {
+        return false;
+    }
+    if ((direction < 0 && module_index == 0)
+        || (direction > 0 && module_index + 1 >= bar->module_count)) {
+        return false;
+    }
+    target = direction < 0 ? module_index - 1 : module_index + 1;
+    module = bar->modules[module_index];
+    bar->modules[module_index] = bar->modules[target];
+    bar->modules[target] = module;
+    return true;
+}
+
+bool kite_config_set_module_type(
+    KiteConfig *config,
+    size_t bar_index,
+    size_t module_index,
+    KiteModuleType type
+)
+{
+    KiteModuleConfig *module;
+
+    if (config == NULL || bar_index >= config->bar_count
+        || module_index >= config->bars[bar_index].module_count
+        || type < 0 || type >= KITE_MODULE_COUNT) {
+        return false;
+    }
+    module = &config->bars[bar_index].modules[module_index];
+    module->type = type;
+    return true;
+}
+
+bool kite_config_set_module_interval(
+    KiteConfig *config,
+    size_t bar_index,
+    size_t module_index,
+    int interval
+)
+{
+    KiteModuleConfig *module;
+
+    if (config == NULL || bar_index >= config->bar_count
+        || module_index >= config->bars[bar_index].module_count
+        || interval < 1 || interval > 3600) {
+        return false;
+    }
+    module = &config->bars[bar_index].modules[module_index];
+    module->interval = interval;
+    return true;
+}
+
+bool kite_config_set_theme_radius(KiteConfig *config, int radius)
+{
+    if (config == NULL || radius < 0 || radius > 128) {
+        return false;
+    }
+    config->theme.radius = radius;
+    return true;
+}
+
+bool kite_config_cycle_theme(KiteConfig *config)
+{
+    static const KiteColor accents[] = {
+        {0.31, 0.68, 1.0, 1.0},
+        {0.53, 0.36, 1.0, 1.0},
+        {0.20, 0.82, 0.60, 1.0},
+        {1.0, 0.48, 0.34, 1.0},
+    };
+    size_t i;
+
+    if (config == NULL) {
+        return false;
+    }
+    for (i = 0; i < 4; i++) {
+        if (config->theme.accent.r == accents[i].r
+            && config->theme.accent.g == accents[i].g
+            && config->theme.accent.b == accents[i].b) {
+            config->theme.accent = accents[(i + 1) % 4];
+            return true;
+        }
+    }
+    config->theme.accent = accents[0];
+    return true;
+}
+
 bool kite_config_run_module_action(
     const KiteConfig *config,
     const KiteModuleConfig *module

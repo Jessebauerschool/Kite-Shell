@@ -1078,6 +1078,10 @@ void kite_wayland_pointer_button(
         app->pointer_y
     );
     if (module_index != SIZE_MAX) {
-        kite_modules_handle_click(app->pointer_output, module_index);
+        kite_modules_handle_click(
+            app->pointer_output,
+            module_index,
+            app->pointer_y
+        );
     }
 }

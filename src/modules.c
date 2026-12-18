@@ -2,6 +2,8 @@
 
 #include "runtime.h"
 
+#include "ext-workspace-v1-client-protocol.h"
+
 #include <errno.h>
 #include <stdio.h>
 #include <stdlib.h>
@@ -267,7 +269,11 @@ size_t kite_modules_hit(KiteOutput *output, double y)
     return (size_t)((y - 8.0) / module_height);
 }
 
-bool kite_modules_handle_click(KiteOutput *output, size_t module_index)
+bool kite_modules_handle_click(
+    KiteOutput *output,
+    size_t module_index,
+    double y
+)
 {
     KiteModuleConfig *module;
 
@@ -278,6 +284,62 @@ bool kite_modules_handle_click(KiteOutput *output, size_t module_index)
     module = &output->bar->modules[module_index];
     if (!kite_config_run_module_action(output->app->config, module)) {
         return false;
+    }
+    if (module->type == KITE_MODULE_WORKSPACES) {
+        for (size_t i = 0; i < output->app->workspace_count; i++) {
+            if (output->app->workspaces[i].active
+                && i + 1 < output->app->workspace_count) {
+                ext_workspace_handle_v1_activate(
+                    output->app->workspaces[i + 1].handle
+                );
+                return true;
+            }
+        }
+        if (output->app->workspace_count != 0) {
+            ext_workspace_handle_v1_activate(
+                output->app->workspaces[0].handle
+            );
+            return true;
+        }
+    }
+    if (module->type == KITE_MODULE_TASKBAR
+        && output->app->toplevel_count != 0) {
+        int module_height =
+            (output->height - 16) / (int)output->bar->module_count;
+        double module_y =
+            8.0 + (double)module_index * (double)module_height;
+        size_t app_index =
+            (size_t)((y - module_y - 7.0) / 39.0);
+        size_t seen = 0;
+        size_t i;
+
+        if (app_index < output->app->toplevel_count) {
+            for (i = 0; i < output->app->toplevel_count; i++) {
+                const char *app_id =
+                    output->app->toplevels[i].app_id;
+                size_t previous;
+
+                if (app_id == NULL) {
+                    continue;
+                }
+                for (previous = 0; previous < i; previous++) {
+                    const char *candidate =
+                        output->app->toplevels[previous].app_id;
+
+                    if (candidate != NULL
+                        && strcmp(candidate, app_id) == 0) {
+                        break;
+                    }
+                }
+                if (previous != i) {
+                    continue;
+                }
+                if (seen == app_index) {
+                    return kite_action_focus_app(app_id);
+                }
+                seen++;
+            }
+        }
     }
     return kite_action_module(module);
 }

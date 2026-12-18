@@ -83,6 +83,37 @@ static int test_load_and_write(void)
         fprintf(stderr, "bar editing failed\n");
         return 1;
     }
+    if (!kite_config_set_theme_radius(config, 30)
+        || config->theme.radius != 30
+        || !kite_config_cycle_theme(config)
+        || config->theme.accent.r != 0.53) {
+        fprintf(stderr, "theme editing failed\n");
+        return 1;
+    }
+    if (!kite_config_add_module(
+            config,
+            0,
+            KITE_MODULE_CLOCK
+        )
+        || config->bars[0].module_count != 3
+        || !kite_config_set_module_interval(config, 0, 2, 5)
+        || config->bars[0].modules[2].interval != 5
+        || !kite_config_set_module_type(
+            config,
+            0,
+            2,
+            KITE_MODULE_NOTIFICATIONS
+        )
+        || config->bars[0].modules[2].type
+            != KITE_MODULE_NOTIFICATIONS
+        || !kite_config_move_module(config, 0, 2, -1)
+        || config->bars[0].modules[1].type
+            != KITE_MODULE_NOTIFICATIONS
+        || !kite_config_delete_module(config, 0, 1)
+        || config->bars[0].module_count != 2) {
+        fprintf(stderr, "module editing failed\n");
+        return 1;
+    }
     if (!kite_config_write(output, config, error, sizeof(error))) {
         fprintf(stderr, "write failed: %s\n", error);
         return 1;

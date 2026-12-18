@@ -180,6 +180,7 @@ static void draw_text(
     if (text == NULL || text[0] == '\0') {
         return;
     }
+
     layout = pango_cairo_create_layout(cairo);
     font = pango_font_description_from_string("Sans");
     pango_font_description_set_size(font, size * PANGO_SCALE);
@@ -190,6 +191,128 @@ static void draw_text(
     pango_cairo_show_layout(cairo, layout);
     pango_font_description_free(font);
     g_object_unref(layout);
+}
+
+static void draw_taskbar(
+    cairo_t *cairo,
+    const KiteOutput *output,
+    double x,
+    double y,
+    double width,
+    double height
+)
+{
+    const KiteTheme *theme = &output->app->config->theme;
+    size_t i;
+    size_t group;
+    size_t count;
+    double item_y = y + 7;
+    double item_height = 34;
+    const char *workspace_name = "workspace";
+
+    for (i = 0; i < output->app->workspace_count; i++) {
+        if (output->app->workspaces[i].active) {
+            workspace_name = output->app->workspaces[i].name != NULL
+                ? output->app->workspaces[i].name
+                : "workspace";
+            break;
+        }
+    }
+
+    for (i = 0; i < output->app->toplevel_count; i++) {
+        const KiteToplevel *toplevel = &output->app->toplevels[i];
+        const char *app_id = toplevel->app_id != NULL
+            ? toplevel->app_id
+            : "app";
+
+        count = 0;
+        for (group = 0; group < i; group++) {
+            const char *previous = output->app->toplevels[group].app_id;
+
+            if (previous != NULL && strcmp(previous, app_id) == 0) {
+                break;
+            }
+        }
+        if (group != i) {
+            continue;
+        }
+        for (group = i; group < output->app->toplevel_count; group++) {
+            const char *candidate =
+                output->app->toplevels[group].app_id;
+
+            if (candidate != NULL && strcmp(candidate, app_id) == 0) {
+                count++;
+            }
+        }
+        if (item_y + item_height > y + height) {
+            break;
+        }
+        round_rect(cairo, x + 6, item_y, width - 12, item_height, 10);
+        cairo_set_source_rgba(
+            cairo,
+            theme->background.r,
+            theme->background.g,
+            theme->background.b,
+            0.92
+        );
+        cairo_fill(cairo);
+        cairo_set_source_rgba(
+            cairo,
+            theme->highlight.r,
+            theme->highlight.g,
+            theme->highlight.b,
+            theme->highlight.a * 0.45
+        );
+        cairo_set_line_width(cairo, 1);
+        round_rect(cairo, x + 6, item_y, width - 12, item_height, 10);
+        cairo_stroke(cairo);
+
+        {
+            char initial[2] = {app_id[0], '\0'};
+
+            draw_text(
+                cairo,
+                initial,
+                x + 14,
+                item_y + 8,
+                theme->foreground.r,
+                theme->foreground.g,
+                theme->foreground.b,
+                theme->foreground.a,
+                12
+            );
+            draw_text(
+                cairo,
+                workspace_name,
+                x + 28,
+                item_y + 10,
+                theme->muted.r,
+                theme->muted.g,
+                theme->muted.b,
+                theme->muted.a,
+                8
+            );
+        }
+        for (group = 0; group < count && group < 4; group++) {
+            cairo_set_source_rgba(
+                cairo,
+                theme->accent.r,
+                theme->accent.g,
+                theme->accent.b,
+                theme->accent.a
+            );
+            cairo_arc(
+                cairo,
+                x + width - 16 - (double)group * 7,
+                item_y + item_height - 8,
+                2,
+                0,
+                2 * M_PI
+            );
+            cairo_fill(cairo);
+        }
+        item_y += item_height + 5;
+    }
 }
 
 static void draw_module(
@@ -249,6 +372,10 @@ static void draw_module(
         theme->foreground.a,
         9
     );
+    if (module->type == KITE_MODULE_TASKBAR) {
+        draw_taskbar(cairo, output, 0, y, (double)width, h);
+        return;
+    }
     draw_text(
         cairo,
         runtime->status,

@@ -143,7 +143,11 @@ void kite_render_buffer_destroy(KiteSurfaceBuffer *buffer);
 void kite_modules_init_output(KiteOutput *output);
 void kite_modules_update_output(KiteOutput *output);
 void kite_modules_destroy_output(KiteOutput *output);
-bool kite_modules_handle_click(KiteOutput *output, size_t module_index);
+bool kite_modules_handle_click(
+    KiteOutput *output,
+    size_t module_index,
+    double y
+);
 size_t kite_modules_hit(KiteOutput *output, double y);
 
 bool kite_settings_create(KiteApp *app);

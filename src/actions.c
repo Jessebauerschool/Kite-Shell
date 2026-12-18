@@ -84,10 +84,19 @@ bool kite_action_module(const KiteModuleConfig *module)
     if (module == NULL) {
         return false;
     }
+
     switch (module->type) {
         case KITE_MODULE_LAUNCHER:
-        case KITE_MODULE_CLIPBOARD:
         case KITE_MODULE_WALLPAPER:
+            return kite_action_run(
+                (const char *const *)module->command.argv
+            );
+        case KITE_MODULE_CLIPBOARD:
+            if (module->action != NULL) {
+                const char *argv[2] = {module->action, NULL};
+
+                return kite_action_run(argv);
+            }
             return kite_action_run(
                 (const char *const *)module->command.argv
             );
@@ -96,13 +105,40 @@ bool kite_action_module(const KiteModuleConfig *module)
         case KITE_MODULE_VOLUME:
             return kite_action_run(volume_control);
         case KITE_MODULE_POWER:
-            return kite_action_open_settings();
+            return kite_action_run(
+                (const char *const *)module->command.argv
+            );
         case KITE_MODULE_BLUETOOTH:
+            return kite_action_run((const char *const []) {
+                "blueman-manager",
+                NULL,
+            });
         case KITE_MODULE_WORKSPACES:
         case KITE_MODULE_TASKBAR:
         case KITE_MODULE_CLOCK:
+            return false;
         case KITE_MODULE_NOTIFICATIONS:
+            return kite_action_run((const char *const []) {
+                "swaync-client",
+                "-t",
+                NULL,
+            });
         default:
             return false;
     }
+}
+
+bool kite_action_focus_app(const char *app_id)
+{
+    const char *argv[5];
+
+    if (app_id == NULL || app_id[0] == '\0') {
+        return false;
+    }
+    argv[0] = "wlrctl";
+    argv[1] = "toplevel";
+    argv[2] = "focus";
+    argv[3] = app_id;
+    argv[4] = NULL;
+    return kite_action_run(argv);
 }

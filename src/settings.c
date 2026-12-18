@@ -18,6 +18,7 @@ typedef struct KiteSettings {
     int height;
     uint32_t serial;
     size_t bar_index;
+    size_t module_index;
     bool configured;
     bool closed;
 } KiteSettings;
@@ -93,27 +94,22 @@ static void settings_render(KiteSettings *settings)
     settings_draw_text(cairo, "Kite Shell Settings", 24, 14, 1.0, 1.0, 1.0);
 
     cairo_set_source_rgba(cairo, 0.25, 0.55, 0.95, 0.85);
-    cairo_rectangle(cairo, 24, 64, 120, 36);
+    cairo_rectangle(cairo, 24, 64, 95, 36);
     cairo_fill(cairo);
-    settings_draw_text(cairo, "Add bar", 50, 74, 1.0, 1.0, 1.0);
-    cairo_rectangle(cairo, 156, 64, 120, 36);
+    settings_draw_text(cairo, "Add bar", 43, 74, 1.0, 1.0, 1.0);
+    cairo_rectangle(cairo, 127, 64, 95, 36);
     cairo_fill(cairo);
-    settings_draw_text(cairo, "Delete bar", 176, 74, 1.0, 1.0, 1.0);
-    cairo_rectangle(cairo, 288, 64, 120, 36);
+    settings_draw_text(cairo, "Delete", 145, 74, 1.0, 1.0, 1.0);
+    cairo_rectangle(cairo, 230, 64, 95, 36);
     cairo_fill(cairo);
-    settings_draw_text(cairo, "Save", 331, 74, 1.0, 1.0, 1.0);
+    settings_draw_text(cairo, "Save", 262, 74, 1.0, 1.0, 1.0);
 
     if (settings->app->config->bar_count != 0
         && settings->bar_index < settings->app->config->bar_count) {
         KiteBarConfig *bar =
             &settings->app->config->bars[settings->bar_index];
 
-        snprintf(
-            text,
-            sizeof(text),
-            "Edge: %s",
-            kite_edge_name(bar->edge)
-        );
+        snprintf(text, sizeof(text), "Edge: %s", kite_edge_name(bar->edge));
         settings_draw_text(cairo, text, 24, 124, 1.0, 1.0, 1.0);
         snprintf(
             text,
@@ -122,15 +118,54 @@ static void settings_render(KiteSettings *settings)
             bar->thickness
         );
         settings_draw_text(cairo, text, 24, 166, 1.0, 1.0, 1.0);
-        settings_draw_text(
-            cairo,
-            "Click edge to cycle; click thickness to adjust",
-            24,
-            204,
-            0.72,
-            0.76,
-            0.82
-        );
+        settings_draw_text(cairo, "Click edge to cycle", 24, 204,
+                           0.72, 0.76, 0.82);
+        settings_draw_text(cairo, "Modules", 360, 124, 1.0, 1.0, 1.0);
+
+        for (i = 0; i < bar->module_count; i++) {
+            const KiteModuleConfig *module = &bar->modules[i];
+
+            cairo_set_source_rgba(cairo,
+                i == settings->module_index ? 0.31 : 0.18,
+                i == settings->module_index ? 0.68 : 0.22,
+                i == settings->module_index ? 1.0 : 0.28,
+                0.75);
+            cairo_rectangle(cairo, 360, 148 + (double)i * 38, 320, 32);
+            cairo_fill(cairo);
+            snprintf(text, sizeof(text), "%zu. %s",
+                     i + 1, kite_module_type_name(module->type));
+            settings_draw_text(cairo, text, 374,
+                               155 + (double)i * 38, 1.0, 1.0, 1.0);
+        }
+        cairo_set_source_rgba(cairo, 0.25, 0.55, 0.95, 0.85);
+        cairo_rectangle(cairo, 360, 148 + bar->module_count * 38, 92, 34);
+        cairo_fill(cairo);
+        settings_draw_text(cairo, "Add module", 373,
+                           156 + bar->module_count * 38,
+                           1.0, 1.0, 1.0);
+        cairo_rectangle(cairo, 460, 148 + bar->module_count * 38, 92, 34);
+        cairo_fill(cairo);
+        settings_draw_text(cairo, "Remove", 479,
+                           156 + bar->module_count * 38,
+                           1.0, 1.0, 1.0);
+        cairo_rectangle(cairo, 560, 148 + bar->module_count * 38, 92, 34);
+        cairo_fill(cairo);
+        settings_draw_text(cairo, "Move", 586,
+                           156 + bar->module_count * 38,
+                           1.0, 1.0, 1.0);
+
+        if (settings->module_index < bar->module_count) {
+            KiteModuleConfig *module =
+                &bar->modules[settings->module_index];
+
+            snprintf(text, sizeof(text), "Type: %s",
+                     kite_module_type_name(module->type));
+            settings_draw_text(cairo, text, 360, 410, 1.0, 1.0, 1.0);
+            snprintf(text, sizeof(text), "Interval: %d s", module->interval);
+            settings_draw_text(cairo, text, 360, 446, 1.0, 1.0, 1.0);
+            settings_draw_text(cairo, "Click type to cycle; interval +/-",
+                               360, 482, 0.72, 0.76, 0.82);
+        }
     }
     for (i = 0; i < settings->app->config->bar_count; i++) {
         KiteBarConfig *bar = &settings->app->config->bars[i];
@@ -142,7 +177,7 @@ static void settings_render(KiteSettings *settings)
             i == settings->bar_index ? 1.0 : 0.28,
             0.75
         );
-        cairo_rectangle(cairo, 24, 252 + (double)i * 44, 320, 34);
+        cairo_rectangle(cairo, 24, 252 + (double)i * 44, 300, 34);
         cairo_fill(cairo);
         settings_draw_text(
             cairo,
@@ -154,6 +189,23 @@ static void settings_render(KiteSettings *settings)
             1.0
         );
     }
+    snprintf(text, sizeof(text), "Theme radius: %d",
+             settings->app->config->theme.radius);
+    settings_draw_text(cairo, text, 24, 420, 1.0, 1.0, 1.0);
+    settings_draw_text(cairo, "Click radius to adjust",
+                       24, 454, 0.72, 0.76, 0.82);
+    settings_draw_text(cairo, "Theme accent", 24, 500,
+                       1.0, 1.0, 1.0);
+    cairo_set_source_rgba(
+        cairo,
+        settings->app->config->theme.accent.r,
+        settings->app->config->theme.accent.g,
+        settings->app->config->theme.accent.b,
+        1.0
+    );
+    cairo_rectangle(cairo, 154, 496, 90, 28);
+    cairo_fill(cairo);
+
     cairo_surface_flush(buffer->cairo_surface);
     kite_render_buffer_attach(buffer, settings->surface);
     wl_surface_commit(settings->surface);
@@ -191,7 +243,7 @@ static void settings_toplevel_configure(
     (void)toplevel;
     (void)states;
     settings->width = width > 0 ? width : 720;
-    settings->height = height > 0 ? height : 480;
+    settings->height = height > 0 ? height : 640;
 }
 
 static void settings_toplevel_close(
@@ -245,7 +297,7 @@ bool kite_settings_create(KiteApp *app)
     }
     settings->app = app;
     settings->width = 720;
-    settings->height = 480;
+    settings->height = 640;
     settings->surface = wl_compositor_create_surface(app->compositor);
     settings->xdg_surface = xdg_wm_base_get_xdg_surface(
         app->xdg_wm_base,
@@ -322,7 +374,7 @@ void kite_settings_pointer_button(
     }
     bar = &typed->app->config->bars[typed->bar_index];
     if (y >= 64 && y <= 100) {
-        if (x >= 24 && x <= 144) {
+        if (x >= 24 && x <= 119) {
             snprintf(
                 name,
                 sizeof(name),
@@ -331,7 +383,7 @@ void kite_settings_pointer_button(
             );
             kite_config_add_bar(typed->app->config, name);
             typed->bar_index = typed->app->config->bar_count - 1;
-        } else if (x >= 156 && x <= 276) {
+        } else if (x >= 127 && x <= 222) {
             kite_config_delete_bar(
                 typed->app->config,
                 typed->bar_index
@@ -339,7 +391,7 @@ void kite_settings_pointer_button(
             if (typed->bar_index >= typed->app->config->bar_count) {
                 typed->bar_index = typed->app->config->bar_count - 1;
             }
-        } else if (x >= 288 && x <= 408) {
+        } else if (x >= 230 && x <= 325) {
             settings_save(typed);
         }
         settings_render(typed);
@@ -357,11 +409,73 @@ void kite_settings_pointer_button(
             typed->bar_index,
             bar->thickness + (x < 200 ? -8 : 8)
         );
-    } else if (y >= 252) {
+    } else if (y >= 252
+               && y <= 252 + typed->app->config->bar_count * 44) {
         size_t index = (size_t)((y - 252) / 44);
 
         if (index < typed->app->config->bar_count) {
             typed->bar_index = index;
+            typed->module_index = 0;
+        }
+    } else if (y >= 410 && y <= 440
+               && typed->module_index < bar->module_count) {
+        KiteModuleConfig *module =
+            &bar->modules[typed->module_index];
+
+        kite_config_set_module_type(
+            typed->app->config,
+            typed->bar_index,
+            typed->module_index,
+            (module->type + 1) % KITE_MODULE_COUNT
+        );
+    } else if (y >= 446 && y <= 476
+               && typed->module_index < bar->module_count) {
+        KiteModuleConfig *module =
+            &bar->modules[typed->module_index];
+
+        kite_config_set_module_interval(
+            typed->app->config,
+            typed->bar_index,
+            typed->module_index,
+            module->interval + (x < 450 ? -1 : 1)
+        );
+    } else if (y >= 420 && y <= 454 && x < 340) {
+        kite_config_set_theme_radius(
+            typed->app->config,
+            typed->app->config->theme.radius
+                + (x < 170 ? -2 : 2)
+        );
+    } else if (y >= 492 && y <= 528 && x < 260) {
+        kite_config_cycle_theme(typed->app->config);
+    } else if (y >= 148 && y <= 148 + bar->module_count * 38 + 34) {
+        size_t index = (size_t)((y - 148) / 38);
+
+        if (index < bar->module_count) {
+            typed->module_index = index;
+        } else if (x >= 360 && x <= 452) {
+            kite_config_add_module(
+                typed->app->config,
+                typed->bar_index,
+                KITE_MODULE_CLOCK
+            );
+        } else if (x >= 460 && x <= 552) {
+            kite_config_delete_module(
+                typed->app->config,
+                typed->bar_index,
+                typed->module_index
+            );
+            if (bar->module_count == 0) {
+                typed->module_index = 0;
+            } else if (typed->module_index >= bar->module_count) {
+                typed->module_index = bar->module_count - 1;
+            }
+        } else if (x >= 560 && x <= 652) {
+            kite_config_move_module(
+                typed->app->config,
+                typed->bar_index,
+                typed->module_index,
+                y < 148 + bar->module_count * 38 + 17 ? -1 : 1
+            );
         }
     }
     settings_render(typed);

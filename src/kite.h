@@ -131,6 +131,39 @@ bool kite_config_set_bar_thickness(
     size_t index,
     int thickness
 );
+bool kite_config_add_module(
+    KiteConfig *config,
+    size_t bar_index,
+    KiteModuleType type
+);
+bool kite_config_delete_module(
+    KiteConfig *config,
+    size_t bar_index,
+    size_t module_index
+);
+bool kite_config_move_module(
+    KiteConfig *config,
+    size_t bar_index,
+    size_t module_index,
+    int direction
+);
+bool kite_config_set_module_type(
+    KiteConfig *config,
+    size_t bar_index,
+    size_t module_index,
+    KiteModuleType type
+);
+bool kite_config_set_module_interval(
+    KiteConfig *config,
+    size_t bar_index,
+    size_t module_index,
+    int interval
+);
+bool kite_config_set_theme_radius(
+    KiteConfig *config,
+    int radius
+);
+bool kite_config_cycle_theme(KiteConfig *config);
 bool kite_config_run_module_action(
     const KiteConfig *config,
     const KiteModuleConfig *module
@@ -153,6 +186,7 @@ bool kite_action_run(const char *const argv[]);
 bool kite_action_power(KitePowerAction action);
 bool kite_action_open_settings(void);
 bool kite_action_module(const KiteModuleConfig *module);
+bool kite_action_focus_app(const char *app_id);
 
 int kite_app_run(const KiteAppOptions *options);
 
